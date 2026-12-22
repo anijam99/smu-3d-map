@@ -1,0 +1,1 @@
+# smu-mini-3d
