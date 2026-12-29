@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Singapore Management University Campus 3D Map</title>
+<meta name="description" content="An interactive 3D map of Singapore Management University's Campus with detailed models and floorplans.">
+<!-- the preview of a shared link: these addresses must be full ones -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SMU Campus 3D map">
+<meta property="og:title" content="SMU Campus in 3D">
+<meta property="og:description" content="An interactive 3D map of Singapore Management University's Campus with detailed models and floorplans.">
+<meta property="og:url" content="https://anijam99.github.io/smu-3d-map/">
+<meta property="og:image" content="https://anijam99.github.io/smu-3d-map/preview.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1920">
+<meta property="og:image:height" content="1080">
+<meta property="og:image:alt" content="The SMU campus as a 3D model, seen from above">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SMU Campus in 3D">
+<meta name="twitter:description" content="An interactive 3D map of Singapore Management University's Campus with detailed models and floorplans.">
+<meta name="twitter:image" content="https://anijam99.github.io/smu-mini-3d/preview.png">
+<meta name="twitter:image:alt" content="The SMU campus as a 3D model, seen from above">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<script>window.BUILD = Date.now(); document.write(`<link rel="stylesheet" href="style.css?v=${window.BUILD}">`);</script>
+</head>
+<body>
+<div id="loader" role="status">
+  <div class="ld">
+    <b id="ldTitle">SMU Campus</b>
+    <span><span id="ldText">Downloading the map</span><span class="lddots" id="ldDots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></span>
+    <div class="ldbar" id="ldBar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><div class="now"><i></i></div></div>
+    <ol class="ldsteps" id="ldSteps" aria-hidden="true"></ol>
+    <span id="ldNote" hidden>This may take a minute</span>
+    <button type="button" class="btn" id="ldSkip" hidden></button>
+    <button type="button" class="btn" id="ldAlt" hidden></button>
+    <div class="ldopts" id="ldOpts" role="group" aria-label="What to load" hidden>
+      <label class="sw"><span>High detail</span><input type="checkbox" name="hd"><i></i></label>
+      <label class="sw"><span>Cinematic shaders</span><input type="checkbox" name="cine"><i></i></label>
+    </div>
+  </div>
+</div>
+<div id="app" inert>
+  <canvas id="gl"></canvas>
+  <div id="labels"></div>
+
+  <header id="top">
+    <div class="spacer"></div>
+    <div class="searchwrap">
+      <button type="button" class="btn square" id="btnSearch" aria-haspopup="dialog" aria-expanded="false" aria-controls="search" aria-keyshortcuts="/" title="Search rooms ( / )" aria-label="Search rooms and buildings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg></button>
+      <div id="search" role="dialog" aria-label="Search rooms and buildings" hidden>
+        <div class="sbar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
+          <input id="sInput" type="text" role="combobox" aria-label="Room or building" aria-expanded="false" aria-controls="sList" aria-autocomplete="list" aria-describedby="sSaid" placeholder="Room or building" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" maxlength="80">
+          <button type="button" class="btn ghost square x" id="sClose" title="Close the search (Esc)" aria-label="Close the search"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <ul id="sList" role="listbox" aria-label="Results" hidden></ul>
+        <p id="sSaid" role="status"></p>
+      </div>
+    </div>
+    <button type="button" id="compass" class="btn" title="Look north" aria-label="Compass: look north" hidden><svg viewBox="0 0 44 44" aria-hidden="true"><g id="compassDial"><path class="n" d="M22 14.5l4 9.5h-8z"/><path class="s" d="M22 36l-4-12h8z"/><text x="22" y="11.5">N</text></g></svg></button>
+    <div class="setwrap">
+      <button class="btn square" id="btnSet" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+      <form id="settings" role="dialog" aria-label="Map settings" hidden onsubmit="return false">
+        <h2>Map</h2>
+        <label class="sw"><span>Building names</span><input type="checkbox" name="names"><i></i></label>
+        <label class="sw"><span>Compass</span><input type="checkbox" name="compass"><i></i></label>
+        <label class="rg"><span>Neighbouring buildings <output id="nbOut"></output></span><input type="range" name="nb" min="10" max="100" step="5"></label>
+        <label class="sw"><span>See-through neighbours</span><input type="checkbox" name="see"><i></i></label>
+        <label class="sw"><span>Exploded floors</span><input type="checkbox" name="explode"><i></i></label>
+        <label class="sw"><span>Detailed Building Models</span><input type="checkbox" name="soeNew"><i></i></label>
+        <h2>Light and effects</h2>
+        <label class="rg" id="sunRow"><span>Time of day <output id="sunOut"></output></span><input type="range" name="sun" min="0" max="288" step="1"></label>
+        <fieldset class="seg" id="cineRow" hidden><legend>Time of day</legend>
+          <label><input type="radio" name="cineT" value="morning"><span>Morning</span></label>
+          <label><input type="radio" name="cineT" value="afternoon"><span>Afternoon</span></label>
+          <label><input type="radio" name="cineT" value="golden"><span title="Golden hour">Golden</span></label>
+          <label><input type="radio" name="cineT" value="night"><span>Night</span></label>
+        </fieldset>
+        <label class="sw"><span>High detail</span><input type="checkbox" name="hd"><i></i></label>
+        <label class="sw sub" id="lifeRow" hidden><span>Street life</span><input type="checkbox" name="life"><i></i></label>
+        <label class="sw"><span>Cinematic shaders</span><input type="checkbox" name="cine"><i></i></label>
+        <label class="sw"><span>Haze, wall shading and edge blur</span><input type="checkbox" name="fx"><i></i></label>
+        <label class="rg" id="dofRow" hidden><span>Edge blur <output id="dofOut"></output></span><input type="range" name="dofAmt" min="10" max="100" step="5"></label>
+        <button type="button" class="btn ghost" id="setReset">Reset</button>
+      </form>
+    </div>
+    <div class="menuwrap">
+      <button class="btn square" id="btnMenu" aria-haspopup="menu" aria-expanded="false" aria-controls="bmenu" title="Buildings" aria-label="Choose a building"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div id="bmenu" role="menu" aria-label="Buildings" hidden></div>
+    </div>
+  </header>
+
+  <nav id="floors" aria-label="Floors" hidden></nav>
+
+  <div id="dock">
+    <div id="shead">
+      <span class="grab" aria-hidden="true"></span>
+      <span class="bid" id="shLv"></span>
+      <div class="grow" aria-live="polite"><span id="shOf"></span><b id="shName"></b><span id="shMore"></span></div>
+      <button type="button" class="btn ghost square" id="shSize"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+      <button type="button" class="btn ghost square" id="shX"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div id="sbody">
+    <section id="plan" class="card" hidden>
+      <div class="phd"><span class="bid" id="planLv"></span><span class="grow"><b id="planName"></b></span><button class="btn ghost square x" id="planX" title="Close the plan, back to the campus (Esc)" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <button type="button" class="btn ghost" id="b1Swap" hidden></button>
+      <svg id="planSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+      <ul id="planLegend" aria-label="Legend"></ul>
+      <p id="planNote" hidden></p>
+      <div id="planTip" class="lbl room hot" hidden></div>
+    </section>
+    <section id="bbar" class="card" hidden></section>
+    <section id="rcard" class="card" hidden></section>
+    </div>
+  </div>
+
+  <p id="said" class="unseen" role="status"></p>
+  <div id="attr" title="Terrain produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved">© OpenStreetMap contributors · Terrain: Copernicus, © DLR, Airbus</div>
+</div>
+<script type="importmap">{ "imports": {
+  "three": "./vendor/three.module.js",
+  "three/addons/": "./vendor/addons/",
+  "three/examples/jsm/": "./vendor/addons/",
+  "postprocessing": "./vendor/postprocessing.js",
+  "@takram/three-geospatial": "./vendor/takram/geospatial/index.js",
+  "@takram/three-geospatial/shaders": "./vendor/takram/geospatial/shaders.js",
+  "@takram/three-atmosphere": "./vendor/takram/atmosphere/index.js",
+  "@takram/three-atmosphere/shaders/bruneton": "./vendor/takram/atmosphere/shaders/bruneton.js",
+  "@takram/three-clouds": "./vendor/takram/clouds/index.js"
+} }</script>
+<link rel="modulepreload" href="./vendor/three.module.js">
+<link rel="modulepreload" href="./vendor/three.core.js">
+<link rel="modulepreload" href="./vendor/OrbitControls.js">
+<script>
+// The data files are regenerated by tools/*.py and the scripts are edited by hand: each is checked with the server on every
+// visit, so a rebuild always shows, but only what changed is downloaded again. Data first, in this order, then the app
+const DATA = ['campus.js', 'geo.js', 'massing.js', 'ground.js', 'lawground.js', 'lamps.js', 'foliage.js'];
+const CORE = [...DATA, 'app.js', 'night.js', 'dof.js', 'cinehook.js', 'search.js', 'ground.png'];
+// the building models, nearest to the opening view first, with their rough sizes in MB (for the progress bar, until the server has told)
+const MODELS = { conx: 0.2, soa: 0.7, law: 0.6, soss: 0.5, lkcsb: 0.7, lks: 0.6, scis1: 0.8, soe: 0.8, admin: 0.3, campus_green: 1.4 };
+let saved = {}; try { saved = JSON.parse(localStorage.getItem('smu.settings')) || {}; } catch {}
+const fresh5 = !(saved.v >= 5);         // saved before high detail and the cinematic picture became the usual ones: both on, once (as in app.js)
+const modelFile = k => `models/${k}_detailed_foliage.glb`;   // the same names as in app.js
+// what High detail adds, with rough sizes in MB
+const FINE = { 'hd.js': 0.1, 'hd_blocks.js': 0.07, 'hd/surf_c.jpg': 0.8, 'hd/surf_n.jpg': 0.85, 'hd/ground_sdf.png': 3.2, 'hd/leaf.png': 0.3, 'hd/marks.json': 0.05, 'hd/street.json': 0.27, 'hd/sky.json': 0.001, 'hd/sky.bin': 4.5 };
+for (const k of ['conx', 'soa', 'law', 'soss', 'lkcsb', 'lks', 'scis1', 'soe', 'admin']) FINE[`models/${k}_detailed_hd.glb`] = { conx: 0.5, admin: 0.7 }[k] || 1;
+const LATER = ['models/law_site_foliage.glb', ...(saved.soeNew === false ? [modelFile('campus_green')] : Object.keys(MODELS).map(modelFile))];
+
+/* the loading screen: covers the page while the map and its models come in, and the map while the cinematic mode is made ready */
+const LOADER = window.LOADER = {
+  el: document.getElementById('loader'), up: true, first: true, placed: 0, timer: 0,      // first: the page's own loading; placed: 0..1, the models standing on the map
+  over: false,                         // the 3D view has stopped for good (stop, below): from then on only its message shows
+  // the first visit comes in up to three parts, each with its own stretch of the bar: the base map, high detail, the cinematic
+  // picture. want: which of the last two (the switches under the bar); app.js runs them one after another and offers to open
+  // the map after each. stage: the one coming in
+  STEPS: { base: 'Base map', hd: 'High detail', cine: 'Cinematic' }, want: { hd: fresh5 || saved.hd !== false, cine: fresh5 || saved.cine !== false }, stage: 'base', list: ['base'], onwant: null,
+  plan() {
+    this.list = ['base', 'hd', 'cine'].filter(k => k === 'base' || this.want[k]); const bar = document.getElementById('ldBar'), steps = document.getElementById('ldSteps'), at = this.list.indexOf(this.stage);
+    bar.replaceChildren(...this.list.map((k, i) => { const d = document.createElement('div'), f = document.createElement('i'); d.className = i === at ? 'now' : ''; f.style.transform = `scaleX(${i < at || at < 0 ? 1 : 0})`; d.append(f); return d; }));
+    steps.replaceChildren(...this.list.map((k, i) => { const li = document.createElement('li'); li.textContent = this.STEPS[k]; li.className = i < at || at < 0 ? 'done' : i === at ? 'now' : ''; return li; })); steps.hidden = this.list.length < 2;
+  },
+  enter(stage, text) { this.stage = stage; this.plan(); this.say(text, 0); },
+  say(text, part) { if (this.over) return;                    // part: 0..1, null for a bar that just runs, nothing to leave the bar as it is
+    document.getElementById('ldText').textContent = text; if (part === undefined) return;
+    const bar = document.getElementById('ldBar'), n = bar.children.length, k = n > 1 ? Math.max(0, this.list.indexOf(this.stage)) : 0, fill = bar.children[k].firstElementChild; bar.children[k].classList.toggle('run', part == null);
+    if (part == null) { bar.removeAttribute('aria-valuenow'); fill.style.transform = ''; }
+    else { bar.setAttribute('aria-valuenow', Math.round((k + part) / n * 100)); bar.setAttribute('aria-valuetext', text); fill.style.transform = `scaleX(${part})`; }
+  },
+  show(title, text, over) { if (this.over) return; clearTimeout(this.timer); this.up = true; document.getElementById('ldTitle').textContent = title; this.want = { hd: false, cine: false }; this.stage = 'base'; this.plan(); document.getElementById('ldOpts').hidden = true; this.say(text, null); this.offer(null); this.el.classList.toggle('over', !!over); this.el.hidden = false; void this.el.offsetWidth; this.el.classList.remove('gone'); document.getElementById('app').inert = true; },
+  hide() { if (!this.up || this.over) return; this.up = false; this.offer(null); document.getElementById('app').inert = false; this.el.classList.add('gone'); this.timer = setTimeout(() => { this.el.hidden = true; }, 400); },
+  offer(label, fn) { if (this.over) return; const b = document.getElementById('ldSkip'); b.hidden = !label; b.textContent = label || ''; b.onclick = fn || null; document.getElementById('ldNote').hidden = true; },      // a way past the wait
+  offerOpen(fn) { if (this.over) return; this.offer('Open map now anyway', fn); document.getElementById('ldNote').hidden = false; },
+  fail(text) { this.first = false; document.getElementById('ldOpts').hidden = document.getElementById('ldSteps').hidden = true; this.say(text, 0); document.getElementById('ldDots').hidden = true; this.offer('Try again', () => location.reload()); },
+  // the last word: a message, a button to load the page again, and perhaps a second one
+  stop(text, label, alt, fn) {
+    if (this.over) return; clearTimeout(this.timer); this.up = true; this.first = false; this.offer(label, () => location.reload()); this.over = true;
+    const $ = id => document.getElementById(id), b = $('ldAlt');
+    $('ldTitle').textContent = 'SMU Campus'; $('ldText').textContent = text; $('ldDots').hidden = $('ldBar').hidden = $('ldSteps').hidden = $('ldOpts').hidden = true;
+    b.hidden = !alt; b.textContent = alt || ''; b.onclick = fn || null;
+    this.el.classList.remove('over', 'gone'); this.el.classList.add('stop'); this.el.hidden = false; $('app').inert = true; $('ldSkip').focus({ preventScroll: true });
+  },
+  // the browser dropped the 3D view. The page reloads by itself once; if it happens again within CALM, the person decides
+  crashed() {
+    if (this.over) return;
+    const CALM = 5 * 60e3, now = Date.now(); let last = [], kept = false;
+    try { last = (JSON.parse(sessionStorage.getItem('smu.crash')) || []).filter(t => now - t < CALM); sessionStorage.setItem('smu.crash', JSON.stringify([...last, now])); kept = true; } catch {}
+    const again = last.length > 0 || !kept;                // (no memory of earlier crashes: never reload unasked, it could go on for ever)
+    const plain = () => {
+      try { const s = JSON.parse(localStorage.getItem('smu.settings')) || {}; localStorage.setItem('smu.settings', JSON.stringify({ ...s, cine: false, hd: false, fx: false, v: 5 })); } catch {}
+      location.reload();
+    };
+    this.stop('The 3D view stopped. Reload to continue.', 'Reload', again && 'Reload with high detail, cinematic mode and effects off', plain);
+    if (again) return;
+    const go = () => { if (!document.hidden) { document.removeEventListener('visibilitychange', go); setTimeout(() => location.reload(), 1800); } };      // not while the page is in the background
+    document.addEventListener('visibilitychange', go); go();
+  },
+};
+
+for (const box of document.querySelectorAll('#ldOpts input')) {
+  box.checked = LOADER.want[box.name];
+  box.addEventListener('change', () => { LOADER.want[box.name] = box.checked; LOADER.plan(); if (LOADER.stage === 'base') progress(); LOADER.onwant?.(); });
+}
+document.getElementById('ldOpts').hidden = false; LOADER.plan();
+
+const size = {}, got = {};             // bytes
+for (const f of CORE) size[f] = { 'geo.js': 4.7e5, 'ground.png': 1.3e6 }[f] || 1e5;
+for (const f of LATER) size[f] = (MODELS[f.replace(/.*\/|_detailed_foliage\.glb/g, '')] || 0.3) * 1e6;
+for (const f in FINE) size[f] = FINE[f] * 1e6;
+const BASE = Object.keys(size).filter(f => !(f in FINE));
+let most = 0;
+function progress() {                  // seven tenths for the download, one for putting it all in place, the rest for preparing the floor plans (app.js, warmNow)
+  if (!LOADER.up || !LOADER.first) return;
+  const sum = L => { let a = 0, b = 0; for (const f of L) { a += Math.min(got[f] || 0, size[f]); b += size[f]; } return [a, b]; };
+  if (LOADER.stage === 'hd' && !LOADER.busy) { const [a, b] = sum(Object.keys(FINE)); LOADER.say(a >= b ? 'Building the high detail map' : 'Base map ready. Downloading high detail', 0.7 * a / b); }
+  if (LOADER.stage !== 'base') return;
+  const [a, b] = sum(BASE);
+  LOADER.say(a >= b ? 'Placing the buildings' : CORE.every(f => got[f] >= size[f]) ? 'Downloading the buildings' : 'Downloading the map', most = Math.max(most, 0.7 * a / b + 0.1 * LOADER.placed));
+}
+LOADER.progress = progress;
+window.FRESH = {};
+// Models and geo.js have a compressed copy beside them (tools/compress.py), about a third of the size. It is used only if the
+// original has not been changed since, so an export or a rebuild shows at once even before the copies are made again
+const zipped = f => typeof DecompressionStream === 'function' && (/^models\/.*\.glb$/.test(f) || f === 'geo.js' || f === 'hd/sky.bin');
+const when = r => Date.parse(r.headers.get('last-modified'));
+async function fetchBest(f) {
+  if (zipped(f)) try {
+    const [z, o] = await Promise.all([fetch(f + '.gz', { cache: 'no-cache' }), fetch(f, { method: 'HEAD', cache: 'no-store' })]);
+    if (z.ok && o.ok && when(o) <= when(z)) return z;
+    z.body?.cancel();
+  } catch {}
+  const r = await fetch(f, { cache: 'no-cache' }); if (!r.ok) throw new Error(f + ': ' + r.status);
+  return r;
+}
+window.GET = get;
+async function get(f) {
+  const r = await fetchBest(f), n = +r.headers.get('content-length'); if (n) size[f] = n;
+  const parts = []; let k = 0;
+  for (const rd = r.body.getReader(); ;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got[f] = k += value.length; progress(); }
+  size[f] = got[f] = k; progress();
+  const all = new Blob(parts), head = new Uint8Array(await all.slice(0, 2).arrayBuffer());
+  return head[0] === 0x1f && head[1] === 0x8b ? new Response(all.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : all.arrayBuffer();      // (a server may have unpacked it already)
+}
+const keep = (f, p) => { FRESH[f] = p; p.catch(() => { got[f] = size[f]; progress(); }); return p; };      // a file that fails counts as done; whoever needs it deals with it
+const core = CORE.map(f => keep(f, get(f)));
+// the models wait until the map's own code is in, then come four at a time: a browser keeps six connections, and the small files still needed must not queue behind them
+const go = {}, next = () => { const f = LATER.shift(); if (f) go[f]().then(next); };
+for (const f of LATER) keep(f, new Promise((ok, no) => { go[f] = () => get(f).then(ok, no); }));
+Promise.allSettled([...core, import('./vendor/three.module.js'), import('./vendor/OrbitControls.js')]).then(() => { for (let i = 0; i < 4; i++) next(); });
+(async () => {
+  for (const f of DATA) await FRESH[f].catch(() => {}).then(data => new Promise(done => {
+    const s = document.createElement('script');
+    if (zipped(f) && data) { s.textContent = new TextDecoder().decode(data); document.head.append(s); done(); }
+    else { s.src = f; s.onload = s.onerror = done; document.head.append(s); }
+  })).then(() => { delete FRESH[f]; });
+  await FRESH['app.js'].catch(() => {}); delete FRESH['app.js'];
+  await import('./app.js');
+})().catch(e => { console.error(e); LOADER.fail('The map could not be loaded.'); });
+</script>
+</body>
+</html>
