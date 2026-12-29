@@ -4,10 +4,12 @@ An interactive 3D map of Singapore Management University's Campus with detailed 
 
 ## Showcase
 
-<div>
-  <a href="https://youtu.be/BcqnWAfeKY0"><img src="./preview.png" alt="Watch the SMU 3D map showcase video" width="49%"></a>
-  <img src="./night-preview.png" alt="SMU 3D map at night" width="49%">
-</div>
+<table>
+  <tr>
+    <td width="50%"><a href="https://youtu.be/BcqnWAfeKY0"><img src="./preview.png" alt="Watch the SMU 3D map showcase video" width="100%"></a></td>
+    <td width="50%"><img src="./night-preview.png" alt="SMU 3D map at night" width="100%"></td>
+  </tr>
+</table>
 
 ## Features
 
